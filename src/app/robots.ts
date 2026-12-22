@@ -1,6 +1,12 @@
 import type { MetadataRoute } from "next";
 
-// Keeps the unfinished site out of search engines. Change at launch (Phase 10).
+// Open at launch, 23 December 2026. Private message pages and the API stay out of search engines.
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", disallow: "/" } };
+  return {
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/api/", "/m", "/take-back", "/yours"],
+    },
+  };
 }

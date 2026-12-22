@@ -19,7 +19,10 @@ test("serves an accessible document shell with working CSS", async ({ page }) =>
   expect(pageErrors).toEqual([]);
 });
 
-test("blocks search engines before launch", async ({ request }) => {
+test("lets search engines in, but keeps private message pages out", async ({ request }) => {
   const body = await (await request.get("/robots.txt")).text();
-  expect(body).toContain("Disallow: /");
+  expect(body).toContain("Allow: /\n");
+  expect(body).not.toMatch(/Disallow: \/\n/);
+  for (const path of ["/api/", "/m", "/take-back", "/yours"])
+    expect(body).toContain(`Disallow: ${path}\n`);
 });
