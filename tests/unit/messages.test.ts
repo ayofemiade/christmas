@@ -237,6 +237,15 @@ describe("the Supabase store, when things go wrong", () => {
     await new SupabaseStore("https://x.supabase.co", "eyJhbGciOi.legacy", call).put(row);
     expect(sent.Authorization).toBe("Bearer eyJhbGciOi.legacy");
   });
+  it("accepts a project URL copied with /rest/v1 on the end", async () => {
+    let asked = "";
+    const call = (async (url: string) => {
+      asked = url;
+      return new Response(null, { status: 201 });
+    }) as typeof fetch;
+    await new SupabaseStore(" https://x.supabase.co/rest/v1/ ", "sb_secret_abc", call).put(row);
+    expect(asked).toBe("https://x.supabase.co/rest/v1/messages");
+  });
   it("answers 502 with nothing personal when the store is down, and logs a status only", async () => {
     const down = (async () => {
       throw new Error("ECONNRESET at https://x.supabase.co token=secret");

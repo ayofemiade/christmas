@@ -138,17 +138,20 @@ export class SupabaseStore implements MessageStore {
     const legacy = this.key.startsWith("eyJ");
     let answer: Response;
     try {
-      answer = await this.call(`${this.url.replace(/\/$/, "")}/rest/v1/${table}${query}`, {
-        ...init,
-        cache: "no-store",
-        signal: AbortSignal.timeout(this.wait),
-        headers: {
-          apikey: this.key,
-          ...(legacy ? { Authorization: `Bearer ${this.key}` } : {}),
-          "Content-Type": "application/json",
-          ...(init.headers as Record<string, string>),
+      answer = await this.call(
+        `${this.url.trim().replace(/(\/rest\/v1)?\/*$/, "")}/rest/v1/${table}${query}`,
+        {
+          ...init,
+          cache: "no-store",
+          signal: AbortSignal.timeout(this.wait),
+          headers: {
+            apikey: this.key,
+            ...(legacy ? { Authorization: `Bearer ${this.key}` } : {}),
+            "Content-Type": "application/json",
+            ...(init.headers as Record<string, string>),
+          },
         },
-      });
+      );
     } catch {
       throw new StoreError(0); // unreachable, or too slow
     }
