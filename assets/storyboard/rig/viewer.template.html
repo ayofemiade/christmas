@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storyboard: The Light We Leave On</title>
+<style>
+:root{--paper:#f7efe0;--ink:#2b211d;--line:#d9ccb4;--panel:#efe4cf;--red:#8a342c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Georgia,serif}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding:16px 24px 10px}h1{font-size:24px;margin:0;font-weight:400}header p{margin:0;opacity:.75;font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:0 24px 12px}button{font:inherit;font-size:15px;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:44px}button:hover{background:var(--panel)}button[aria-pressed=true],button[aria-current=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}button:focus-visible,a:focus-visible{outline:3px solid #3b6ea5;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 24px 32px}.stage{min-width:0}.pic{background:var(--panel);border-radius:10px;overflow:hidden;display:flex;justify-content:center}.pic img{display:block;max-width:100%;max-height:72vh;object-fit:contain}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}.bar .sp{flex:1}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.thumbs button{padding:0;border-radius:8px;overflow:hidden;text-align:left;border-width:2px;background:var(--panel)}.thumbs img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top;display:block}.thumbs span{display:block;padding:5px 8px;font-size:13px;line-height:1.3}
+aside h2{font-size:24px;font-weight:400;margin:0 0 2px}.meta{opacity:.75;font-size:15px;margin:0 0 10px}.why{font-size:18px;margin:0 0 14px}blockquote{margin:0 0 10px;padding:8px 14px;background:var(--panel);border-radius:8px}blockquote b{font-size:14px;display:block}
+dl{margin:0;font-size:15px}dt{font-weight:700;margin-top:10px}dd{margin:0}.tags span{display:inline-block;border:1px solid var(--red);color:var(--red);border-radius:20px;padding:1px 10px;font-size:13px;margin:0 6px 8px 0}
+.more{padding:0 24px 40px}.more ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;list-style:none;padding:0}.more img{width:100%;border-radius:8px;display:block;aspect-ratio:16/10;object-fit:cover;object-position:top}.more a{color:inherit}
+@media(max-width:1000px){main{grid-template-columns:1fr}.pic img{max-height:none}}
+</style>
+</head>
+<body>
+<header><h1>The Light We Leave On: storyboard</h1><p id="sum"></p></header>
+<nav id="scenes" aria-label="Scenes"></nav>
+<main>
+  <section class="stage" aria-label="Panel">
+    <div class="pic"><img id="pic" alt=""></div>
+    <div class="bar"><button id="prev">Previous</button><button id="next">Next</button><button id="play" aria-pressed="false">Play at estimated pace</button><span class="sp"></span><button id="wide" aria-pressed="true">Wide</button><button id="phone" aria-pressed="false">Phone</button></div>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+  <aside id="info" aria-live="polite"></aside>
+</main>
+<section class="more"><h2 style="font-weight:400">Sequences and studies</h2><ul id="more"></ul></section>
+<script>
+const D = /*DATA*/null, $ = (i) => document.getElementById(i), all = D.shots.flatMap((s) => s.frames.map((f, i) => ({ s, f, i })));
+let at = Math.max(0, all.findIndex((x) => x.f.id === location.hash.slice(1))), phone = false, timer = 0;
+const e = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"), src = (x, p = phone) => `scene-${x.s.scene}/${x.f.id}${p ? "-phone" : ""}.jpg`;
+$("sum").textContent = `${D.shots.length} shots, about ${D.shots.reduce((t, s) => t + s.dur, 0)} seconds. A review tool, not the website. Arrow keys move between panels.`;
+D.scenes.forEach((c) => { const b = document.createElement("button"); b.textContent = `${c.n}. ${c.name}`; b.onclick = () => go(all.findIndex((x) => x.s.scene === c.n)); $("scenes").append(b); });
+[["sequences/memory-transition", "Into the memory, and out"], ["sequences/hanging-the-star", "Hanging the star"], ["sequences/final-pull-back", "The final pull-back"], ["../star/3-made-by-a-nine-year-old", "Mia's star"], ["../star/5-what-mia-carries", "What Mia carries"], ["../star/endings/compare", "The endings that were compared"], ...["opening-view", "bakery", "empty-branch", "june-s-memory", "giving-the-star", "hanging-the-star", "final-pull-back"].map((n, i) => [`studies/wide-and-phone-${i + 1}-${n}`, `Wide and phone: ${n.replace("june-s", "June's").replace(/-/g, " ")}`]), ["00-whole-storyboard", "Every shot on one page"]].forEach(([f, t]) => { $("more").insertAdjacentHTML("beforeend", `<li><a href="${f}.jpg" target="_blank"><img loading="lazy" src="${f}.jpg" alt=""><span>${t}</span></a></li>`); });
+function show() {
+  const x = all[at], { s, f } = x, c = D.scenes[s.scene - 1]; $("pic").src = src(x); $("pic").alt = `Shot ${f.id}. ${s.end}`; history.replaceState(null, "", "#" + f.id);
+  [...$("scenes").children].forEach((b, i) => b.setAttribute("aria-current", i + 1 === s.scene)); $("wide").setAttribute("aria-pressed", !phone); $("phone").setAttribute("aria-pressed", phone);
+  $("thumbs").innerHTML = ""; all.forEach((y, i) => { if (y.s.scene !== s.scene) return; const b = document.createElement("button"); b.setAttribute("aria-current", i === at); b.innerHTML = `<img src="${src(y, false)}" alt=""><span><b>${y.f.id}</b> ${e(y.s.t)}</span>`; b.onclick = () => go(i); $("thumbs").append(b); });
+  const row = (k, v) => v && `<dt>${k}</dt><dd>${e(v)}</dd>`;
+  $("info").innerHTML = `<h2>${s.id} ${e(s.t)}</h2><p class="meta">Scene ${c.n}, ${e(c.feel.toLowerCase())}. ${s.size}, about ${s.dur} s, beat ${s.beat}</p><p class="why">${e(s.why)}</p><div class="tags">${f.tags.map((t) => `<span>${t}</span>`).join("")}</div>${s.words.map(([w, t]) => `<blockquote><b>${w}</b>${e(t)}</blockquote>`).join("")}<dl>${row("Camera", s.cam.join(". "))}${row("Movement", s.move)}${row("Starts", s.start)}${row("Ends", s.end)}${s.who.map(([w, t]) => row(w, t)).join("")}${row("Eye goes to", s.focus)}${row("Light", s.light)}${row("Sound", s.sound)}${row("In", s.in)}${row("Out", s.out)}${row("On a phone", s.phone)}${row("How it is made", s.tech[1])}${row("Still needed", s.need.join("; "))}</dl>`;
+}
+function go(i) { at = (i + all.length) % all.length; show(); }
+function stop() { clearTimeout(timer); timer = 0; $("play").setAttribute("aria-pressed", false); $("play").textContent = "Play at estimated pace"; }
+function tick() { const { s } = all[at]; timer = setTimeout(() => { if (at === all.length - 1) return stop(); go(at + 1); tick(); }, (s.dur / s.frames.length) * 1000); }
+$("play").onclick = () => { if (timer) return stop(); $("play").setAttribute("aria-pressed", true); $("play").textContent = "Stop"; tick(); };
+$("prev").onclick = () => { stop(); go(at - 1); }; $("next").onclick = () => { stop(); go(at + 1); }; $("wide").onclick = () => { phone = false; show(); }; $("phone").onclick = () => { phone = true; show(); };
+addEventListener("keydown", (k) => { if (k.key === "ArrowLeft") { stop(); go(at - 1); } if (k.key === "ArrowRight") { stop(); go(at + 1); } });
+show();
+</script>
+</body>
+</html>

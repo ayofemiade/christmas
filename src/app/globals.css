@@ -1,0 +1,1009 @@
+@import "tailwindcss";
+
+:root {
+  --night: #1c1a38;
+  --cream: #fffaf0;
+  --ink: #2b211d;
+  --paper: #f7efe0;
+  --lamp: #ffd08a;
+}
+body {
+  background: var(--night);
+  color: var(--cream);
+  font-family: var(--font-book), Georgia, serif;
+  -webkit-text-size-adjust: 100%;
+}
+:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--ink);
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* ---------- the journey ---------- */
+.journey {
+  --text: var(--cream);
+  --shade: 24 22 50;
+  position: relative;
+  /* One last screen on top of the way, because the stage itself is a screen high. */
+  height: calc(var(--way) * 100svh + 100lvh);
+  color: var(--text);
+}
+.journey {
+  background: var(--night);
+}
+/* In the memory the words are ink on paper. The page says so too, for anything that measures contrast. */
+.journey[data-tone="ink"] {
+  background: var(--paper);
+  --text: var(--ink);
+  --shade: 247 239 224;
+}
+.journey-stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  contain: strict;
+}
+.journey-stage > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.journey-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+.journey-stage canvas:nth-of-type(1) {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.journey-stage[data-ready] canvas:nth-of-type(1) {
+  opacity: 1;
+}
+.journey section {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+/* The title lies over the roofs and is left behind like any other part of a page. */
+.journey-title {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(8svh, 3.25rem) 1.5rem max(3svh, env(safe-area-inset-bottom));
+  text-align: center;
+  text-wrap: balance;
+  background:
+    linear-gradient(rgb(24 22 50 / 0.86), rgb(24 22 50 / 0.5) 30%, transparent 52%),
+    linear-gradient(to top, rgb(24 22 50 / 0.9) 6%, rgb(24 22 50 / 0.6) 17%, transparent 34%);
+  pointer-events: none;
+}
+.journey-title h1 {
+  font-size: clamp(2.6rem, 0.9rem + min(5.6vw, 9.5svh), 8.5rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+.journey-title p {
+  margin-top: 0.7em;
+  font-size: clamp(1.15rem, 0.75rem + 1vw, 1.7rem);
+}
+.journey-title .journey-invite {
+  margin-top: auto;
+  font-size: 1.25rem;
+}
+.journey-invite::after {
+  content: "";
+  display: block;
+  width: 1.5px;
+  height: 2.1rem;
+  margin: 0.4rem auto 0;
+  background: var(--cream);
+  transform-origin: top;
+  animation: draw-on 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes draw-on {
+  0% {
+    transform: scaleY(0);
+  }
+  45%,
+  60% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Words stand still on the glass while the town moves behind them. */
+.journey-words {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100lvh - 100svh + max(6svh, 1.75rem));
+  width: max-content;
+  max-width: min(88vw, 31em);
+  margin-left: calc(min(88vw, 31em) / -2);
+  min-width: min(88vw, 31em);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(1.4rem, 0.6rem + min(1.45vw, 2.7svh), 3rem);
+  line-height: 1.26;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  --words: var(--cream);
+  --wash: 24 22 50;
+  color: var(--words);
+}
+.journey-words[data-tone="ink"] {
+  --words: var(--ink);
+  --wash: 247 239 224;
+}
+/* The picture itself darkens towards its lower edge, or pales where it is paper. Eased, so no edge can be seen. */
+.journey-words::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  left: calc(var(--at, 50) * 1vw - 62vw);
+  bottom: 0;
+  width: 124vw;
+  height: calc(100lvh - 100svh + var(--rise, 46svh));
+  background: radial-gradient(
+    62vw 100% at 50% 100%,
+    rgb(var(--wash) / 0.94),
+    rgb(var(--wash) / 0.9) 30%,
+    rgb(var(--wash) / 0.72) 50%,
+    rgb(var(--wash) / 0.36) 70%,
+    rgb(var(--wash) / 0.1) 87%,
+    rgb(var(--wash) / 0)
+  );
+}
+.journey-words b {
+  display: block;
+  font-size: 0.66em;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.journey-words[data-place="right"] {
+  --at: 68;
+  left: 68%;
+}
+.journey-words[data-place="left"] {
+  --at: 29;
+  left: 29%;
+}
+.journey-words[data-place="sky"] {
+  top: 15svh;
+  bottom: auto;
+  left: 73%;
+  max-width: min(88vw, 13em);
+  min-width: min(88vw, 13em);
+  margin-left: calc(min(88vw, 13em) / -2);
+  font-size: clamp(1.9rem, 0.8rem + min(2.2vw, 4svh), 4.2rem);
+  line-height: 1.14;
+}
+.journey-words[data-place="sky"]::before {
+  bottom: auto;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 78svh;
+  background: radial-gradient(
+    farthest-side at 73% 22%,
+    rgb(var(--wash) / 0.8) 30%,
+    rgb(var(--wash) / 0.5) 60%,
+    rgb(var(--wash) / 0)
+  );
+}
+.journey-words nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  margin-top: 1.1rem;
+  font-size: 1.15rem;
+  pointer-events: auto;
+}
+.journey-words nav a {
+  padding-block: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.journey-tools {
+  position: fixed;
+  z-index: 4;
+  top: max(0.5rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  display: flex;
+}
+.journey-tools::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -2rem -2rem -2.5rem -6rem;
+  background: radial-gradient(
+    farthest-side at 70% 30%,
+    rgb(var(--shade) / 0.8) 30%,
+    rgb(var(--shade) / 0.5) 60%,
+    rgb(var(--shade) / 0)
+  );
+  pointer-events: none;
+}
+.journey-tools button {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 4px;
+  font-size: 1.02rem;
+  color: var(--text);
+}
+.journey-tools button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.journey-skip {
+  position: fixed;
+  z-index: 5;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  transform: translateY(-5rem);
+}
+.journey-skip:focus {
+  transform: none;
+}
+.no-script {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 1.2rem;
+}
+.no-script a {
+  text-decoration: underline;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .journey-stage img {
+    object-position: 50% 50%;
+  }
+  .journey-words,
+  .journey-words[data-place] {
+    left: 50%;
+    bottom: calc(100lvh - 100svh + max(5svh, env(safe-area-inset-bottom) + 1.25rem));
+    max-width: 88vw;
+    min-width: 88vw;
+    margin-left: -44vw;
+    font-size: clamp(1.45rem, 6.4vw, 2.6rem);
+  }
+  .journey-words::before {
+    left: 0;
+    width: 100%;
+    height: calc(100lvh - 100svh + 42svh);
+    background: linear-gradient(
+      to top,
+      rgb(var(--wash) / 0.94),
+      rgb(var(--wash) / 0.86) 45%,
+      rgb(var(--wash) / 0.5) 72%,
+      rgb(var(--wash) / 0.14) 90%,
+      rgb(var(--wash) / 0)
+    );
+  }
+  .journey-words[data-place="sky"]::before {
+    background: linear-gradient(rgb(var(--wash) / 0.8) 35%, rgb(var(--wash) / 0));
+  }
+  .journey-words[data-place="sky"] {
+    top: 12svh;
+    bottom: auto;
+    font-size: clamp(2rem, 9.4vw, 3.6rem);
+  }
+  .journey-title h1 {
+    font-size: clamp(3rem, 14.2vw, 7rem);
+  }
+  .journey-title {
+    padding-top: max(9svh, 4rem);
+  }
+}
+/* A phone on its side */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .journey-words {
+    bottom: calc(100lvh - 100svh + 0.9rem);
+    font-size: 1.3rem;
+  }
+  .journey-words[data-place="sky"] {
+    top: 3.6rem;
+    font-size: 1.7rem;
+  }
+  .journey-title {
+    padding-top: 3.3rem;
+  }
+  .journey-title h1 {
+    font-size: 2.6rem;
+  }
+  .journey-title p {
+    margin-top: 0.4em;
+    font-size: 1.05rem;
+  }
+}
+
+/* ---------- the story in words ---------- */
+.read {
+  min-height: 100svh;
+  padding: clamp(2.5rem, 8vw, 6rem) 1.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.4rem);
+  line-height: 1.5;
+}
+.read :focus-visible {
+  outline-color: var(--ink);
+  box-shadow: none;
+}
+.read > * {
+  max-width: 34em;
+  margin-inline: auto;
+}
+.read h1 {
+  max-width: 14.2em;
+  font-size: 2.4em;
+  font-weight: 500;
+  line-height: 1.05;
+}
+.read h2 {
+  margin: 2.6em 0 0.6em;
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.read p {
+  margin-bottom: 0.8em;
+}
+.read .said {
+  padding-left: 1.4em;
+  font-size: 1.15em;
+  font-weight: 500;
+}
+.read nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 3rem;
+}
+.read nav a {
+  padding-block: 0.5em;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-invite::after {
+    animation: none;
+  }
+}
+
+/* ---------- send a little light ---------- */
+.journey-words nav a.journey-send {
+  font-weight: 700;
+}
+.light {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
+  color: var(--cream);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.light > :not(.light-backdrop, .light-snow) {
+  position: relative;
+  z-index: 2;
+}
+.light-backdrop,
+.light-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.light-backdrop {
+  z-index: 0;
+  background: var(--night);
+}
+.light-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: light-in 0.8s ease-out both;
+}
+.light-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(24 22 50 / 0.42);
+}
+.light-send .light-backdrop::after,
+.light-plain .light-backdrop::after,
+.light-gone .light-backdrop::after {
+  background: linear-gradient(
+    90deg,
+    rgb(24 22 50 / 0.94) 0%,
+    rgb(24 22 50 / 0.82) 40%,
+    rgb(24 22 50 / 0.35) 100%
+  );
+}
+.light-snow {
+  z-index: 1;
+}
+/* Once the letter is open, the town steps back: the picture on the letter is the one that matters. */
+.light-receive .light-backdrop::after {
+  transition: background-color 1.2s ease;
+}
+.light-receive[data-phase="open"] .light-backdrop::after {
+  background: rgb(24 22 50 / 0.78);
+}
+.light h1 {
+  font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.1;
+  margin-bottom: 0.4em;
+}
+.light h1:focus {
+  outline: none;
+}
+.light h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 0.3em;
+}
+.light-panel {
+  width: min(100%, 34rem);
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border-radius: 6px;
+  background: rgb(24 22 50 / 0.86);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.35);
+  animation: light-rise 0.35s ease-out both;
+}
+.light-panel > * + * {
+  margin-top: 1rem;
+}
+.light-lede {
+  font-size: 1.15rem;
+}
+.light-note {
+  font-size: 1rem;
+  color: rgb(255 250 240 / 0.86);
+}
+.light-note:empty {
+  display: none;
+}
+.light-fine {
+  font-size: 0.95rem;
+  color: rgb(255 250 240 / 0.8);
+}
+.light-fine a,
+.light-link,
+.light-quiet {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.light-alert {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--cream);
+  background: rgb(255 250 240 / 0.08);
+}
+.light-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.light-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+.light-button.light-second {
+  background: transparent;
+  color: var(--cream);
+}
+.light-button:disabled {
+  opacity: 0.6;
+}
+.light-quiet {
+  min-height: 2.75rem;
+  padding-block: 0.5rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+}
+span.light-quiet {
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+/* writing */
+.light-send {
+  justify-items: start;
+  padding-inline: clamp(1rem, 6vw, 7rem);
+}
+.light-field {
+  display: grid;
+  gap: 0.3rem;
+}
+.light-field label {
+  font-weight: 600;
+}
+.light-field label span {
+  font-weight: 400;
+  opacity: 0.85;
+}
+.light-field input,
+.light-field textarea,
+.light-report textarea,
+.light-linkbox {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 2px solid rgb(255 250 240 / 0.5);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+.light-field textarea {
+  min-height: 11rem;
+  resize: vertical;
+  font-size: 1.15rem;
+  line-height: 1.55;
+  background:
+    repeating-linear-gradient(
+        transparent 0 calc(1.55em - 1px),
+        rgb(43 33 29 / 0.08) calc(1.55em - 1px) 1.55em
+      )
+      0 0.65rem / 100% 1.55em,
+    var(--paper);
+}
+.light-field [aria-invalid="true"] {
+  border-color: #ffb4a8;
+}
+.light-count {
+  justify-self: end;
+  font-size: 0.95rem;
+  min-height: 1.2em;
+}
+.light-count[data-mark="over"] {
+  color: #ffc4b8;
+  font-weight: 700;
+}
+.light-problems p {
+  color: #ffd2c8;
+  font-weight: 600;
+}
+.light-openings summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  padding-block: 0.4rem;
+}
+.light-openings ul {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+.light-openings li button {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 4px;
+  background: rgb(255 250 240 / 0.08);
+  color: var(--cream);
+  text-align: left;
+  font: inherit;
+  font-size: 1rem;
+}
+.light-openings li button:hover {
+  background: rgb(255 250 240 / 0.16);
+}
+
+/* looking */
+.light-look {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 76rem;
+  justify-self: center;
+}
+@media (min-width: 64rem) {
+  .light-look {
+    grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
+    align-items: start;
+  }
+}
+.light-step {
+  font-size: 1.3rem !important;
+  margin-bottom: 0.8rem !important;
+}
+.light-choose fieldset {
+  display: grid;
+  gap: 0.5rem;
+}
+.light-choose legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.light-style {
+  display: grid;
+  grid-template-columns: auto 6rem 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid rgb(255 250 240 / 0.25);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.light-style:has(input:checked) {
+  border-color: var(--cream);
+  background: rgb(255 250 240 / 0.1);
+}
+.light-style input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--cream);
+}
+.light-style img {
+  border-radius: 3px;
+}
+.light-style small {
+  display: block;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+.light-privacy {
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 250 240 / 0.25);
+}
+
+/* the letter */
+.light-letter {
+  width: min(100%, 38rem);
+  margin-inline: auto;
+}
+.light-band img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px 4px 0 0;
+}
+.light-sheet {
+  position: relative;
+  margin: -1.25rem 0.6rem 0;
+  padding: clamp(1.5rem, 5vw, 2.75rem) clamp(1.25rem, 5vw, 2.75rem) clamp(1.75rem, 5vw, 3rem);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 0.35);
+}
+.light-letter[data-style="joyful"] .light-sheet {
+  background: #f9ecd9;
+}
+.light-letter[data-style="tender"] .light-sheet {
+  background: #eeeae2;
+}
+.light-for,
+.light-from {
+  font-style: italic;
+  font-size: 1.15rem;
+}
+.light-text {
+  margin-block: 0.9rem 1.1rem;
+  font-size: clamp(1.25rem, 1.05rem + 1vw, 1.6rem);
+  line-height: 1.55;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 40rem) {
+  .light-from {
+    text-align: end;
+  }
+}
+
+/* receiving */
+.light-arrive {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding-block: 2rem;
+}
+.light-envelope {
+  position: relative;
+  width: min(86vw, 26rem);
+  aspect-ratio: 3 / 2;
+  max-height: 60svh;
+  border: 0;
+  padding: 0;
+  background: none;
+  perspective: 900px;
+  margin-top: 4rem;
+  margin-bottom: 3rem;
+}
+.light-envelope > * {
+  position: absolute;
+}
+.env-back {
+  inset: 0;
+  border-radius: 3px;
+  background: #ece0c8;
+  box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 0.45);
+}
+.env-paper {
+  inset: 7% 6% 8%;
+  z-index: 1;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px rgb(43 33 29 / 0.25);
+}
+.env-front {
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+.env-flap {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 70%;
+  z-index: 3;
+  transform-origin: 50% 0;
+}
+.env-flap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.env-seal {
+  left: 50%;
+  top: 64%;
+  z-index: 4;
+  width: 13%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.env-seal::before {
+  content: "";
+  position: absolute;
+  inset: -70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 208 138 / 0.75), rgb(255 208 138 / 0));
+  animation: light-breathe 4s ease-in-out infinite;
+}
+.env-star {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.env-to {
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  z-index: 4;
+  color: var(--ink);
+  font-style: italic;
+  font-size: clamp(1.2rem, 1rem + 1.2vw, 1.55rem);
+  text-align: center;
+  padding-inline: 1rem;
+  overflow-wrap: anywhere;
+}
+.env-open {
+  left: 0;
+  right: 0;
+  top: calc(100% + 1.1rem);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+}
+.light-envelope:hover .env-open,
+.light-envelope:focus-visible .env-open {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.light-envelope[data-state="opening"] .env-flap,
+.light-envelope[data-state="open"] .env-flap {
+  animation: light-flap 0.7s ease-out both;
+}
+.light-envelope[data-state="opening"] .env-paper,
+.light-envelope[data-state="open"] .env-paper {
+  animation: light-paper 1s 0.5s ease-in-out both;
+}
+.light-envelope[data-state="opening"] .env-seal,
+.light-envelope[data-state="open"] .env-seal {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.light-envelope[data-state="opening"] {
+  animation: light-leave 1.1s 1.3s ease-in both;
+}
+@keyframes light-flap {
+  0% {
+    transform: rotateX(0);
+    z-index: 3;
+  }
+  49% {
+    z-index: 3;
+  }
+  50% {
+    z-index: 0;
+  }
+  100% {
+    transform: rotateX(180deg);
+    z-index: 0;
+  }
+}
+@keyframes light-paper {
+  to {
+    transform: translateY(-58%);
+  }
+}
+@keyframes light-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-3%) scale(1.05);
+  }
+}
+@keyframes light-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes light-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes light-in {
+  from {
+    opacity: 0;
+  }
+}
+.light-read {
+  width: 100%;
+  padding-block: clamp(1.5rem, 8svh, 5rem) 3rem;
+  animation: light-rise 0.7s ease-out both;
+}
+.light-read:focus {
+  outline: none;
+}
+.light-after {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  margin-top: min(32svh, 14rem);
+  text-align: center;
+}
+.light-after .light-small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  font-size: 1rem;
+}
+.light-report {
+  width: min(100%, 30rem);
+  display: grid;
+  gap: 0.5rem;
+  text-align: left;
+}
+.light-gone {
+  justify-items: center;
+}
+.light-gone .light-backdrop::after {
+  background: rgb(24 22 50 / 0.7);
+}
+
+/* ready, yours */
+.light-shares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@media (max-width: 40rem) {
+  .light-shares > * {
+    flex: 1 1 100%;
+  }
+}
+.light-linkbox {
+  font-size: 0.95rem;
+}
+.light-change {
+  margin-top: 2rem !important;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 250 240 / 0.25);
+}
+.light-end {
+  padding-top: 0.5rem;
+}
+.light-list {
+  display: grid;
+  gap: 0.5rem;
+}
+.light-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid rgb(255 250 240 / 0.2);
+}
+.light-noscript {
+  position: relative;
+  z-index: 5;
+  padding: 2rem 1.5rem;
+  background: var(--night);
+  color: var(--cream);
+  text-align: center;
+}
+.light-noscript a {
+  text-decoration: underline;
+}
+
+@media (orientation: portrait) {
+  .light-send .light-backdrop::after,
+  .light-plain .light-backdrop::after {
+    background: linear-gradient(rgb(24 22 50 / 0.55), rgb(24 22 50 / 0.92) 45%);
+  }
+}
+@media (min-width: 64rem) and (min-height: 40rem) {
+  .light-envelope {
+    width: 30rem;
+  }
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  .light-envelope {
+    width: min(60vw, 22rem);
+    margin-top: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-backdrop img,
+  .light-panel,
+  .light-read,
+  .env-seal::before,
+  .light-envelope[data-state] .env-flap,
+  .light-envelope[data-state] .env-paper {
+    animation: none !important;
+  }
+  .light-envelope[data-state="opening"] {
+    animation: light-leave 0.3s linear both;
+  }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character viewer</title>
+<style>
+  body { margin: 0; background: #f7efe0; color: #2b211d; font: 16px/1.4 Georgia, serif; display: flex; flex-direction: column; min-height: 100vh; }
+  main { flex: 1; display: flex; justify-content: center; align-items: center; gap: 2vw; min-height: 0; padding: 0 16px; }
+  #stage { height: min(76vh, 900px); flex: 0 1 820px; min-width: 0; touch-action: none; cursor: grab; }
+  figure { margin: 0; flex: 0 0 clamp(120px, 24vw, 340px); text-align: center; font-style: italic; }
+  #close { width: 100%; aspect-ratio: 1; background: #efe3cd; display: block; margin-bottom: 8px; }
+  @media (max-width: 640px) { main { position: relative; } #stage { flex: 1; height: 62vh; } figure { position: absolute; right: 12px; top: 12px; width: 120px; font-size: 13px; } }
+  form { display: flex; flex-wrap: wrap; gap: 14px 22px; justify-content: center; padding: 14px 16px 22px; }
+  label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+  select, input { font: inherit; min-height: 44px; min-width: 170px; color: inherit; background: #fffaf0; border: 1px solid #8a7a68; border-radius: 4px; padding: 0 8px; box-sizing: border-box; }
+  input { padding: 0; } :focus-visible { outline: 3px solid #37465f; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main><svg id="stage" viewBox="-105 -212 210 226" role="img" aria-label="Character, drawn in ink. Drag to turn."></svg>
+<figure><svg id="close" viewBox="-30 -190 60 60" aria-hidden="true"><use href="#fig"/></svg><figcaption id="says" aria-live="polite"></figcaption></figure></main>
+<form onsubmit="return false">
+  <label>Character<select id="who"></select></label>
+  <label>Pose<select id="pose"></select></label>
+  <label>Expression<select id="face"></select></label>
+  <label>Turn<input id="yaw" type="range" min="-180" max="180" value="24"></label>
+</form>
+<script type="module">
+/*RIG*/
+const $ = (i) => document.getElementById(i), stage = $("stage"), opts = (s, L) => s.replaceChildren(...L.map(([v, t]) => Object.assign(document.createElement("option"), { value: v, textContent: t })));
+stage.innerHTML = `<defs>${DEFS}/*MEMORY*/</defs><ellipse cx="3" cy="1" rx="33" ry="6" fill="url(#floor)"/><g id="fig"></g>`;
+opts($("who"), Object.entries(CAST).filter(([, e]) => e.poses.length).map(([k, e]) => [k, e.C.name]));
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches; let dirty = true, blink = 0, next = 2;
+function lists() { const e = CAST[$("who").value]; opts($("pose"), [["", "Follow the expression"], ...e.poses.map((p, i) => [i, p.name])]); opts($("face"), [["", "Calm"], ...Object.keys(e.faces).map((n) => [n, n])]); dirty = true; }
+$("who").onchange = lists; $("pose").onchange = () => { $("face").options[0].textContent = $("pose").value ? "As in the pose" : "Calm"; const q = CAST[$("who").value].poses[$("pose").value]; if (q) $("yaw").value = q.yaw; dirty = true; };
+$("yaw").oninput = () => (dirty = true);
+// an expression brings its own body language, seen from the side that shows it best
+$("face").onchange = () => { if (!$("pose").value) $("yaw").value = mood($("who").value, $("face").value)?.yaw ?? 24; dirty = true; };
+let drag = null; stage.onpointerdown = (e) => { drag = [e.clientX, +$("yaw").value]; stage.setPointerCapture(e.pointerId); };
+stage.onpointermove = (e) => { if (!drag) return; let y = drag[1] + (e.clientX - drag[0]) * 0.5; y = ((((y + 180) % 360) + 360) % 360) - 180; $("yaw").value = y; dirty = true; }; stage.onpointerup = stage.onpointercancel = () => (drag = null);
+window.render = () => {
+  const k = $("who").value, e = CAST[k], q = e.poses[$("pose").value] ?? mood(k, $("face").value), f = new Figure({ yaw: +$("yaw").value, id: "v" }), base = q?.pose ?? {}, face = { ...base.face, ...(e.faces[$("face").value] ?? {}) };
+  face.open = (face.open ?? e.C.restFace?.open ?? 1) * (1 - blink);
+  const r = e.draw(f, { ...base, face }, q?.opts ?? {}); q?.prop?.(r.p, r);
+  $("fig").setAttribute("filter", e.memory ? "url(#memory)" : "url(#ink)"); $("fig").innerHTML = f.svg();
+  stage.setAttribute("viewBox", q?.crop ? `-75 -204 150 ${204 - q.crop}` : "-105 -212 210 226"); // seated actions show the upper body only
+  const h = f.project(r.p.hc); $("close").setAttribute("viewBox", `${h[0] - 25} ${h[1] - 25} 50 50`);
+  const chosen = (i) => $(i).selectedOptions[0].textContent; $("says").textContent = $("face").value ? chosen("face") : $("pose").value ? chosen("pose") : "Calm";
+};
+lists(); render();
+const tick = (ms) => { const t = ms / 1000; if (!still && t > next) { const u = (t - next) / 0.22; blink = u < 1 ? Math.sin(u * PI) : 0; if (u >= 1) next = t + 2.5 + Math.random() * 3; dirty = true; } if (dirty) { dirty = false; render(); } requestAnimationFrame(tick); };
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
