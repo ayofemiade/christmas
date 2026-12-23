@@ -193,6 +193,16 @@ That window was held at 30 fps for both versions, at rest too, so the cap came f
 - **Downloading all 16 screens** takes 13–15 s on 4G (10.8 MB wide, 6.3 MB phone). That's why the line tracks only the first 6.
 - **No change to the full read on 4G:** 0.4% of frames on a stand-in on desktop and 0.3% on the phone, with no pause waiting.
 
+### Boxes inside the picture during a walk (fixed)
+
+- **What the owner saw.** Partway through a walk (for example 5.6a → 6.1a), the picture showed as boxes inside boxes, with streaks.
+- **Cause.** This was already in the original code. When a walk's drawing hadn't arrived yet, the painter borrowed one up to 12 drawings away and moved it to where the camera was. A far drawing ends up much smaller than the screen, and because the canvas isn't cleared between frames, its edges smear as it moves.
+- **Fix.** A drawing may now stand in only if it is at most 3 drawings away and still fills the screen. Otherwise the two places fade into each other at full size until the drawing arrives.
+- **Checked.** Most walk drawings were blocked on purpose (only every 6th allowed), then 118 points along every walk were screenshotted.
+  - Live site: the boxes and streaks appear at 14.25–14.75, 23.25–24.75 and 42.25–43.00, and the screen goes solid green at 44.50.
+  - With the fix: all of these show a clean picture or a fade.
+  - When every drawing has arrived, nothing changes.
+
 ## 8. Visual check
 
 - **Method.** Both versions served side by side (the committed original on another port). Screenshots at 37 places along the story, with snow and words hidden so only the paintings are compared.

@@ -359,10 +359,19 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
   function glide(id: string, f: number, v: View, alpha: number) {
     const { cameras } = map!.travels[id];
     const end = count(id) - 1;
+    /** Where a drawing goes once it is moved to where the camera is. */
+    const spot = ({ i }: { i: number }): View => {
+      if (!cameras) return v;
+      const { scale, x, y } = align(cameras[i], cameraAt(cameras, f), shape);
+      const k = Math.min(1.6, Math.max(0.6, scale));
+      return { x: v.x + x * v.w, y: v.y + y * v.h, w: v.w * k, h: v.h * k };
+    };
+    // A drawing not yet here may be stood in for by a near one, but only if, moved to where the camera is,
+    // it still fills the screen: a far one would show as a smaller picture inside the picture.
     const find = (from: number, way: 1 | -1) => {
-      for (let i = from; i >= 0 && i <= end && Math.abs(i - from) < 13; i += way) {
+      for (let i = from; i >= 0 && i <= end && Math.abs(i - from) < 4; i += way) {
         const img = image(`t/${id}/${String(i).padStart(2, "0")}`);
-        if (img) return { img, i };
+        if (img && (i === from || !cameras || covers(spot({ i })))) return { img, i };
       }
     };
     const low = find(Math.min(end, Math.floor(f)), -1);
@@ -371,13 +380,6 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       whole = false;
     const one = !low || (high && f - low.i > high.i - f) ? high! : low;
     if (!one) return false;
-    /** Where a drawing goes once it is moved to where the camera is. */
-    const spot = ({ i }: typeof one): View => {
-      if (!cameras) return v;
-      const { scale, x, y } = align(cameras[i], cameraAt(cameras, f), shape);
-      const k = Math.min(1.6, Math.max(0.6, scale));
-      return { x: v.x + x * v.w, y: v.y + y * v.h, w: v.w * k, h: v.h * k };
-    };
     const lay = (it: typeof one, strength: number, at = spot(it)) => {
       if (strength <= 0.002) return;
       ink.globalAlpha = Math.min(1, strength);
@@ -590,6 +592,13 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       );
     };
     ok = glide(a, at, v, 1);
+    // Nothing near enough has arrived yet: the two places give way to each other, whole, until it has.
+    if (!ok) {
+      const ok2 = place(edge(i, false), full);
+      place(edge(i, true), full, soft(part(p, 0.35, 0.65)));
+      chimneys(i, p, v);
+      return ok2;
+    }
     const setOff = 1 - soft(at / 1.2);
     if (setOff > 0 || !ok) ok = still(edge(i, false), cameras[0], ok ? setOff : 1) || ok;
     if (!b) {
