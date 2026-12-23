@@ -215,6 +215,8 @@ export function createPictures(changed: () => void, sheetOf: (url: string) => Ce
       pump();
     },
     get: (url: string) => items.get(url)?.bitmap,
+    /** Downloaded, or given up on. */
+    settled: (url: string) => ["packed", "gone"].includes(items.get(url)?.state ?? ""),
     /** One drawing of a sheet. */
     cell: (url: string, k: number) => items.get(url)?.cells?.[k],
     stop() {

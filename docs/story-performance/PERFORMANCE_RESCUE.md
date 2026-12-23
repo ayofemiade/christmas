@@ -177,6 +177,22 @@ That window was held at 30 fps for both versions, at rest too, so the cap came f
 - **Wide screens on a slow connection still can't keep up.** The wide pictures total about 40 MB, which takes over 80 s to download at 4 Mbps, against a 97 s read. Only smaller wide files would fix that, and they weren't changed here.
 - **Nothing here was run on a real phone.** The extra ~45 MB of phone memory needs checking on an older iPhone (§9).
 
+### Loading at the title
+
+- **What it does.** While the reader is still on the title, the first 16 screens of the story download in the background (download only; nothing is unpacked early, so memory doesn't grow).
+- **What the reader sees.** The line under "Scroll to come into town" fills as the first 6 screens arrive, over a faint track. When those 6 screens are in, the line goes back to its usual drawing pulse. Scrolling is never blocked, and no words changed.
+- **Measured on the simulated connections:**
+
+| Connection | Screen       | Line full after | Downloaded for those 6 screens |
+| ---------- | ------------ | --------------- | ------------------------------ |
+| 4G         | desktop 1440 | 5.6 s           | 4.0 MB                         |
+| 4G         | phone 390    | 4.5 s           | 2.1 MB                         |
+| Slow       | desktop 1440 | 9.6 s           | 4.0 MB                         |
+| Slow       | phone 390    | 7.7 s           | 2.1 MB                         |
+
+- **Downloading all 16 screens** takes 13–15 s on 4G (10.8 MB wide, 6.3 MB phone). That's why the line tracks only the first 6.
+- **No change to the full read on 4G:** 0.4% of frames on a stand-in on desktop and 0.3% on the phone, with no pause waiting.
+
 ## 8. Visual check
 
 - **Method.** Both versions served side by side (the committed original on another port). Screenshots at 37 places along the story, with snow and words hidden so only the paintings are compared.

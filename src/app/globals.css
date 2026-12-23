@@ -120,6 +120,14 @@ button:not(:disabled) {
   transform-origin: top;
   animation: draw-on 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+/* Until the first part of the story has downloaded, the line fills as it arrives. */
+.journey-title:not([data-primed]) .journey-invite::after {
+  animation: none;
+  background: linear-gradient(
+    var(--cream) calc(var(--loaded, 0) * 100%),
+    color-mix(in srgb, var(--cream) 28%, transparent) 0
+  );
+}
 .journey-title[data-gone] .journey-invite::after {
   animation: none;
 }

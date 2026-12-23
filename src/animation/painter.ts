@@ -40,6 +40,10 @@ const SAMUEL: Record<Shape, [number, number]> = { wide: [0.6, 0.514], phone: [0.
 const VERSION = 3;
 /** How far ahead pictures are fetched, in screens; further for somebody scrolling fast. Packed, they are small. */
 const AHEAD = 9;
+/** While the visitor is still at the title, the first part of the story is downloaded this far ahead. */
+const PRIME = 16;
+/** The line under the title fills as the first screens of that arrive. */
+const FIRST = 6;
 /**
  * Unpacked pictures are large, so they are unpacked ahead only up to this much memory, in MB, nearest first.
  * What the next half screen needs is always unpacked, whatever this says.
@@ -149,7 +153,8 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
   function gather() {
     if (!map) return;
     asked = s;
-    const ahead = Math.min(14, AHEAD + pace * 2);
+    const atTitle = s < 0.6;
+    const ahead = atTitle ? PRIME : Math.min(14, AHEAD + pace * 2);
     const list = new Map<string, Wanted & { far: number; mb: number }>();
     const add = (file: string, at: number, extra: number, near: number) => {
       const far = at - s;
@@ -222,6 +227,25 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       used += w.mb;
     }
     pictures.want(all.map(({ url, cost, hot }) => ({ url, cost, hot })));
+    if (atTitle && primed < 1)
+      opening = all.filter((w) => w.cost <= FIRST).map(({ url, mb }) => [url, mb]);
+  }
+  // ---------- the first part, made ready at the title ----------
+  let opening: [string, number][] = [];
+  let primed = 0;
+  function prime() {
+    if (primed >= 1 || !opening.length) return;
+    let have = 0;
+    let all = 0;
+    for (const [url, mb] of opening) {
+      all += mb;
+      if (pictures.settled(url)) have += mb;
+    }
+    const was = primed;
+    primed = all ? have / all : 1;
+    if (primed === was) return;
+    title.style.setProperty("--loaded", primed.toFixed(3));
+    if (primed >= 1) title.dataset.primed = "true";
   }
   const count = (id: string) => map!.travels[id]?.cameras?.length ?? map!.travels[id]?.n ?? 0;
   const last = (step: Rest) => step.acts.at(-1)?.run ?? step.still;
@@ -694,6 +718,7 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       dirty = true;
     } else pace = follow(pace, 0, dt, 3);
     if (Math.abs(s - asked) > 0.04) gather();
+    prime();
     const resting = s === target;
     if (resting !== settle >= 1 || (!resting && settle > 0)) {
       settle = resting ? Math.min(1, settle + dt * 2.5) : 0;
