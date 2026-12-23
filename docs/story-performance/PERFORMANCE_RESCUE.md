@@ -148,7 +148,34 @@ That window was held at 30 fps for both versions, at rest too, so the cap came f
 - **No physical device was tested.** The phone numbers are emulated, and real phone GPUs are weaker than this laptop's.
 - **Firefox was not tested** (not installed here). If its worker failed, the page would use the old main-thread path.
 - **Busy at rest on the slowest phone profile** is still high, at 94% with the CPU slowed 6×. That's mostly the snow and evening falling. The existing safeguard already thins the snow and turns off smoke, breath and breathing lights when frames are slow.
-- **Picture memory** peaks at about 225 MB on wide screens and 130 MB on phones, near the busiest act (5.4b). It is released behind the reader.
+- **Picture memory** peaks at about 225 MB on wide screens and 130 MB on phones, near the busiest act (5.4b). It is released behind the reader. (After the preloading change in §7a: about 265 MB and 160 MB.)
+
+## 7a. Preloading ahead of the reader (follow-up)
+
+**The complaint:** the next part wasn't ready when the reader scrolled to it, so the story felt laggy.
+
+**A correction to earlier numbers.** Earlier network tests throttled the connection through Chrome DevTools, which turned out not to slow the worker's downloads at all. They were therefore no test of the network. These runs slow every picture request through a shared simulated pipe instead.
+
+**What changed**
+
+- [painter.ts](../../src/animation/painter.ts):
+  - It now looks 9 screens ahead (5.5 before), and further, up to 14, when the reader scrolls fast.
+  - Pictures within about 1.4–3 screens of the reader are unpacked ready to paint, up to a memory budget of 280 MB on wide screens and 150 MB on phones, nearest first.
+  - Pictures further ahead are only downloaded.
+- Downloads stay at 4 at once. A trial with 6 split the bandwidth, so the picture needed next arrived later, and desktop got worse (17.7% of frames on a stand-in).
+
+**Results.** Headless Chromium with the real GPU, the same scripted full read. "Stand-in" means a frame shown while the right picture wasn't ready yet. These are single runs, so expect some noise.
+
+| Run                                | Before: stand-in frames | Before: pauses waiting | After: stand-in frames | After: pauses waiting | After: scrolling fps | After: peak picture memory |
+| ---------------------------------- | ----------------------- | ---------------------- | ---------------------- | --------------------- | -------------------- | -------------------------- |
+| 4G (150 ms, 10 Mbps), desktop 1440 | 6.5%                    | 0/34                   | **0.3%**               | 0/34                  | 57.5 (was 55.6)      | 263 MB (was 223)           |
+| 4G, phone 390 @3, CPU 4× slower    | 14.4%                   | 3/67                   | **0.4%**               | 0/67                  | 56.8 (was 42.6)      | 159 MB (was 116)           |
+| Slow (250 ms, 4 Mbps), phone       | 2.8%                    | 0/67                   | **0.7%**               | 0/67                  | 55.6                 | 164 MB                     |
+| Slow, desktop 1440                 | 53.7%                   | 17/34                  | 41.4%                  | 15/34                 | 56.8                 | 224 MB                     |
+
+- **The story starts as quickly as before:** the first picture is ready at 1.6 s on desktop and 3.1 s on the phone, on 4G.
+- **Wide screens on a slow connection still can't keep up.** The wide pictures total about 40 MB, which takes over 80 s to download at 4 Mbps, against a 97 s read. Only smaller wide files would fix that, and they weren't changed here.
+- **Nothing here was run on a real phone.** The extra ~45 MB of phone memory needs checking on an older iPhone (§9).
 
 ## 8. Visual check
 

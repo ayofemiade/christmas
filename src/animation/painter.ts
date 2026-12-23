@@ -15,7 +15,7 @@ import {
 import { createPictures, pictureFormat, type Cells, type Wanted } from "./pictures";
 import { createWeather, type Depth, type Puff } from "./weather";
 
-type Sheet = { file: string; box: number[]; size: number[]; cols: number };
+type Sheet = { file: string; box: number[]; size: number[]; cols: number; mb?: number };
 type Run = { from: string; parts: { at: number[]; sheets: Sheet[] }[]; star?: number };
 /** What export.py writes next to the pictures. */
 type Map_ = {
@@ -38,8 +38,13 @@ const PICTURE: Record<Shape, [number, number]> = { wide: [1920, 1080], phone: [8
 /** Samuel's mouth. His is the one breath that is seen. */
 const SAMUEL: Record<Shape, [number, number]> = { wide: [0.6, 0.514], phone: [0.67, 0.467] };
 const VERSION = 3;
-/** How far ahead pictures are fetched, in screens. A visitor scrolling fast still finds them there. */
-const AHEAD = 5.5;
+/** How far ahead pictures are fetched, in screens; further for somebody scrolling fast. Packed, they are small. */
+const AHEAD = 9;
+/**
+ * Unpacked pictures are large, so they are unpacked ahead only up to this much memory, in MB, nearest first.
+ * What the next half screen needs is always unpacked, whatever this says.
+ */
+const BUDGET: Record<Shape, number> = { wide: 280, phone: 150 };
 const MELT = 0.7;
 const EVENING = 6.5;
 /**
@@ -123,23 +128,48 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
 
   // ---------- what to have ready ----------
   let asked = -1;
+  /** How fast the visitor is going, in screens a second, smoothed. */
+  let pace = 0;
+  /** About how much memory a picture takes unpacked, in MB. */
+  let weights: Map<string, number> | undefined;
+  function weight(file: string) {
+    if (!weights) {
+      weights = new Map();
+      for (const run of Object.values(map!.runs))
+        for (const { sheets: list } of run.parts)
+          for (const { file: f, mb } of list) weights.set(f, mb ?? 20);
+    }
+    const [w, h] = PICTURE[shape];
+    if (weights.has(file)) return weights.get(file)!;
+    if (file.startsWith("t/")) return (w * h * 4) / 1048576 / 2.25; // travels are drawn at two thirds
+    if (file.startsWith("d/")) return 0.1;
+    if (/-(star|dim|front|behind|lit\d)$/.test(file)) return 2;
+    return (w * h * 4) / 1048576;
+  }
   function gather() {
     if (!map) return;
     asked = s;
-    const list = new Map<string, Wanted>();
+    const ahead = Math.min(14, AHEAD + pace * 2);
+    const list = new Map<string, Wanted & { far: number; mb: number }>();
     const add = (file: string, at: number, extra: number, near: number) => {
       const far = at - s;
       const cost = (far < 0 ? -far * 1.6 : far) + extra;
       const name = url(file);
-      if (cost > AHEAD) return;
+      if (cost > ahead) return;
       // The same picture may be wanted by two steps: the nearer wish counts.
       const was = list.get(name);
       const hot = far > -near * 0.7 && far < near;
-      list.set(name, { url: name, cost: Math.min(cost, was?.cost ?? 9), hot: hot || !!was?.hot });
+      list.set(name, {
+        url: name,
+        cost: Math.min(cost, was?.cost ?? 99),
+        hot: hot || !!was?.hot,
+        far: Math.min(far, was?.far ?? 99),
+        mb: weight(file),
+      });
     };
     STEPS.forEach((step, i) => {
       const { start, len } = step;
-      if (start - s > AHEAD || s - start - len > 4) return;
+      if (start - s > ahead || s - start - len > 4) return;
       // a place is as near as its nearest edge
       const at = Math.min(Math.max(s, start), start + len);
       if (step.kind === "rest") {
@@ -182,7 +212,16 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
         });
       }
     });
-    pictures.want([...list.values()]);
+    // Then what lies ahead is made ready too, nearest first, as far as memory allows: further for a fast visitor.
+    const all = [...list.values()].sort((a, b) => a.cost - b.cost);
+    const lead = Math.min(3, 1.4 + pace * 0.8);
+    let used = all.reduce((sum, w) => sum + (w.hot ? w.mb : 0), 0);
+    for (const w of all) {
+      if (w.hot || w.far > lead || w.far < -0.5 || used + w.mb > BUDGET[shape]) continue;
+      w.hot = true;
+      used += w.mb;
+    }
+    pictures.want(all.map(({ url, cost, hot }) => ({ url, cost, hot })));
   }
   const count = (id: string) => map!.travels[id]?.cameras?.length ?? map!.travels[id]?.n ?? 0;
   const last = (step: Rest) => step.acts.at(-1)?.run ?? step.still;
@@ -648,10 +687,12 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       s = target; // a jump: the End key, or a link to a scene
       dirty = true;
     } else if (s !== target) {
+      const from = s;
       s = follow(s, target, dt, calm ? 14 : 7.5);
+      if (dt) pace = follow(pace, Math.abs(s - from) / dt, dt, 3);
       if (Math.abs(target - s) < 0.0006) s = target;
       dirty = true;
-    }
+    } else pace = follow(pace, 0, dt, 3);
     if (Math.abs(s - asked) > 0.04) gather();
     const resting = s === target;
     if (resting !== settle >= 1 || (!resting && settle > 0)) {
@@ -735,6 +776,9 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
     say();
     // For tests: the picture is complete and nothing is on its way to another one.
     const still = resting && settle >= 1 && !acting && whole && !!map;
+    // For tests: a drawing that should be on the picture has not come yet, and another stands in for it.
+    const waiting = !whole && !!map;
+    if (waiting !== (stage.dataset.waiting === "true")) stage.dataset.waiting = `${waiting}`;
     if (still !== (stage.dataset.still === "true")) stage.dataset.still = `${still}`;
     // Paper is pale, so what stands on it is dark.
     const pale = {
