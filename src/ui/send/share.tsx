@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type RefObject } from "react";
 import { ask, backLink, forgetMine, letterLink, longDate, type Mine } from "@/messages/link";
 import { ENDS, type Draft } from "@/messages/rules";
+import { Sealed } from "./envelope";
 
 const ending = longDate(ENDS);
 
@@ -78,6 +79,7 @@ export function Ready({
 
   return (
     <section className="light-panel light-ready" aria-labelledby="ready-title">
+      <Sealed to={letter.to} />
       <h1 id="ready-title" ref={heading} tabIndex={-1}>
         Your light is ready
       </h1>

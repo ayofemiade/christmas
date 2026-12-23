@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ask, replyTo, tokenHere, until } from "@/messages/link";
 import type { Draft, Style } from "@/messages/rules";
 import { Envelope, type Seal } from "./envelope";
-import { Backdrop, KeepCard, Letter, readyPicture, Snow, useCard } from "./parts";
+import { Backdrop, KeepCard, Letter, readyPicture, Snow, StarMark, useCard } from "./parts";
 
 type Phase = "looking" | "closed" | "gone" | "away";
 type Opened = Draft & { ends: string };
@@ -87,6 +87,7 @@ export function Message() {
           ) : (
             <Envelope
               to={phase === "closed" ? cover?.to : undefined}
+              style={cover?.style}
               state={phase === "closed" ? seal : "closed"}
               onOpen={phase === "closed" ? onOpen : () => {}}
               onFinish={onFinish}
@@ -107,8 +108,11 @@ export function Message() {
       )}
       {shown && (
         <div className="light-read" ref={reading} tabIndex={-1}>
-          <Letter letter={letter} id="the-letter" />
+          <div className="light-held">
+            <Letter letter={letter} id="the-letter" />
+          </div>
           <div className="light-after">
+            <StarMark className="light-after-star" />
             <Link className="light-button" href="/send" onClick={() => replyTo(letter.from)}>
               {letter.from ? "Send one back" : "Send a light to someone"}
             </Link>

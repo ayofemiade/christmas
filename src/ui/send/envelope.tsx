@@ -1,6 +1,8 @@
 "use client";
-// The envelope, drawn in the story's ink. One button. It opens in about 2.4 seconds; a second press finishes it.
+// The envelope, drawn in the story's ink. One button. It opens in about 1.7 seconds; a second press finishes it.
 import { useEffect, useRef } from "react";
+import type { Style } from "@/messages/rules";
+import { picture } from "@/messages/styles";
 
 export type Seal = "closed" | "opening" | "open";
 
@@ -28,11 +30,14 @@ function Star() {
 
 export function Envelope({
   to,
+  style,
   state,
   onOpen,
   onFinish,
 }: {
   to: string | undefined;
+  /** The letter's painting, glimpsed at the top of the paper as it comes out. */
+  style?: Style;
   state: Seal;
   onOpen: () => void;
   onFinish: () => void;
@@ -41,7 +46,7 @@ export function Envelope({
   useEffect(() => {
     if (state !== "opening") return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const done = setTimeout(onFinish, calm ? 300 : 2400);
+    const done = setTimeout(onFinish, calm ? 300 : 1650);
     return () => clearTimeout(done);
   }, [state, onFinish]);
   const name = to ? `For ${to}` : to === "" ? "For you" : "";
@@ -56,8 +61,24 @@ export function Envelope({
         state === "closed" ? `A message for ${to || "you"}. Open it` : "Show the message now"
       }
     >
+      <Parts name={name} style={style} />
+      <span className="env-open">{state === "closed" ? "Open" : ""}</span>
+    </button>
+  );
+}
+
+/** The envelope as drawn: the same for the sender's last look and the recipient's first. */
+function Parts({ name, style }: { name: string; style?: Style }) {
+  return (
+    <>
       <span className="env-back" />
-      <span className="env-paper" />
+      <span className="env-paper">
+        {style && (
+          <picture>
+            <img src={picture(style, "wide")} alt="" decoding="async" />
+          </picture>
+        )}
+      </span>
       <svg
         className="env-front"
         viewBox="0 0 300 200"
@@ -112,7 +133,15 @@ export function Envelope({
       <span className="env-to" dir="auto">
         {name}
       </span>
-      <span className="env-open">{state === "closed" ? "Open" : ""}</span>
-    </button>
+    </>
+  );
+}
+
+/** The envelope, sealed, as the sender last sees it before it goes. Only a picture. */
+export function Sealed({ to }: { to: string }) {
+  return (
+    <div className="light-envelope light-sealed" aria-hidden="true" data-state="closed">
+      <Parts name={to ? `For ${to}` : "For you"} />
+    </div>
   );
 }

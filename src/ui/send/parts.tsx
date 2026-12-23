@@ -1,9 +1,10 @@
 "use client";
 // Pieces shared by writing and receiving: the town behind, the letter, the snow, the card.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createWeather } from "@/animation/weather";
 import { drawCard } from "@/messages/card";
 import type { Draft, Style } from "@/messages/rules";
+import { DATELINE, greeting, measure } from "@/messages/letter";
 import { LOOKS, picture } from "@/messages/styles";
 
 /** The story's own painting of the town, softened, behind everything. Phones get the tall painting. */
@@ -38,31 +39,81 @@ export function readyPicture(style: Style) {
   ahead.decode().catch(() => {});
 }
 
+/** Mia's paper star, drawn with the story's pen: the letter's one ornament. */
+export function StarMark({ className = "light-star" }: { className?: string }) {
+  return (
+    <svg viewBox="-12 -12 24 24" className={className} aria-hidden="true">
+      <path
+        d="M0-9 2.4-3.1 8.6-2.8 3.7 1.1 5.4 7.3 0 3.9-5.3 7.4-3.7 1.2-8.5-2.7-2.5-3.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <path d="M0-9 0 3.9M-3.7 1.2 3.7 1.1" stroke="currentColor" strokeWidth="0.5" opacity="0.6" />
+    </svg>
+  );
+}
+
+/** The painting, set into the letter like a print with a narrow margin, and a line saying what it shows. */
+export function Plate({ style }: { style: Style }) {
+  const look = LOOKS[style];
+  return (
+    <figure className="light-plate">
+      <picture key={style}>
+        <source type="image/avif" srcSet={picture(style, "wide", "avif")} />
+        <img src={picture(style, "wide")} alt={look.alt} decoding="async" />
+      </picture>
+      <figcaption>{look.caption}</figcaption>
+    </figure>
+  );
+}
+
 /** What the recipient reads. The preview uses this same piece, so it is exactly what arrives. */
 export function Letter({ letter, id }: { letter: Draft; id?: string }) {
-  const look = LOOKS[letter.style];
+  const hello = greeting(letter);
   return (
-    <article className="light-letter" data-style={letter.style} aria-labelledby={id}>
-      <figure className="light-band">
-        <picture>
-          <source type="image/avif" srcSet={picture(letter.style, "wide", "avif")} />
-          <img src={picture(letter.style, "wide")} alt={look.alt} decoding="async" />
-        </picture>
-      </figure>
-      <div className="light-sheet">
-        <p className="light-for" id={id} dir="auto">
-          {letter.to ? `For ${letter.to}` : "For you"}
+    <article
+      className="light-letter"
+      data-style={letter.style}
+      data-measure={measure(letter.text)}
+      aria-labelledby={id}
+    >
+      <Plate style={letter.style} />
+      <p className="light-date">{DATELINE}</p>
+      <h2 className="sr-only" id={id}>
+        {letter.to ? `A letter for ${letter.to}` : "A letter for you"}
+      </h2>
+      {hello && (
+        <p className="light-for" dir="auto">
+          {hello}
         </p>
-        <p className="light-text" dir="auto">
-          {letter.text}
+      )}
+      <p className="light-text" dir="auto">
+        {/* Paragraphs get a little air between them, rather than a whole empty line. */}
+        {letter.text.split(/\n[^\S\n]*\n\s*/).map((para, k) => (
+          <Fragment key={k}>
+            {k > 0 && "\n\n"}
+            <span className="light-para">{para}</span>
+          </Fragment>
+        ))}
+      </p>
+      {letter.from && (
+        <p className="light-from" dir="auto">
+          <span>From</span> <span className="light-name">{letter.from}</span>
         </p>
-        {letter.from && (
-          <p className="light-from" dir="auto">
-            From {letter.from}
-          </p>
-        )}
-      </div>
+      )}
+      <Foot />
     </article>
+  );
+}
+
+export function Foot() {
+  return (
+    <footer className="light-foot" aria-hidden="true">
+      <StarMark />
+      <span>The Light We Leave On</span>
+    </footer>
   );
 }
 

@@ -473,7 +473,7 @@ button:not(:disabled) {
   transition: background-color 1.2s ease;
 }
 .light-receive[data-phase="open"] .light-backdrop::after {
-  background: rgb(24 22 50 / 0.78);
+  background: radial-gradient(70% 55% at 50% 30%, rgb(70 48 40 / 0.55), rgb(18 16 40 / 0.9) 75%);
 }
 .light h1 {
   font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
@@ -483,6 +483,7 @@ button:not(:disabled) {
 }
 .light h1:focus {
   outline: none;
+  box-shadow: none;
 }
 .light h2 {
   font-size: 1.2rem;
@@ -565,24 +566,310 @@ span.light-quiet {
   opacity: 0.75;
 }
 
-/* writing */
-.light-send {
-  justify-items: start;
-  padding-inline: clamp(1rem, 6vw, 7rem);
+/* the letter: one design. Only its picture changes. */
+.light-letter,
+.env-paper,
+.light-notes li {
+  --ink-soft: rgb(43 33 29 / 0.66);
+  --hair: rgb(43 33 29 / 0.2);
+  color: var(--ink);
+  font-family: var(--font-letter), var(--font-book), Georgia, serif;
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgb(255 246 228 / 0.85), rgb(255 246 228 / 0) 62%),
+    radial-gradient(140% 80% at 50% 115%, rgb(190 150 100 / 0.2), rgb(190 150 100 / 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.17 0 0 0 0 0.1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #f3e9d6;
 }
-.light-field {
+.light-letter {
+  --size: clamp(1.2rem, 1.1rem + 0.45vw, 1.42rem);
+  --lead: 1.58;
+  --focus: 50% 58%;
+  position: relative;
+  width: min(100%, 35rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.2rem) clamp(1.3rem, 6vw, 3.1rem) clamp(1.4rem, 5vw, 2.4rem);
+  border-radius: 2px;
+  text-align: start;
+  box-shadow:
+    0 1px 1px rgb(20 14 30 / 0.2),
+    0 14px 30px -12px rgb(8 6 22 / 0.6),
+    0 46px 100px -34px rgb(8 6 22 / 0.75),
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    inset 0 0 3.5rem rgb(140 100 50 / 0.1);
+}
+.light-letter[data-measure="short"] {
+  --size: clamp(1.5rem, 1.2rem + 1.3vw, 2rem);
+  --lead: 1.42;
+}
+.light-letter[data-measure="long"] {
+  --size: clamp(1.125rem, 1.07rem + 0.2vw, 1.22rem);
+  --lead: 1.62;
+}
+.light-letter[data-style="joyful"] {
+  --focus: 50% 34%;
+}
+.light-letter[data-style="tender"] {
+  --focus: 66% 38%;
+}
+.light-plate {
+  margin: 0;
+}
+.light-plate img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: var(--focus);
+  /* on a phone held sideways the picture must not push the words off the screen */
+  max-height: 40svh;
+  border-radius: 1px;
+  background: var(--night);
+  box-shadow:
+    0 0 0 1px rgb(43 33 29 / 0.3),
+    0 3px 8px -3px rgb(43 33 29 / 0.45);
+}
+.light-plate figcaption,
+.light-from > span:first-child,
+.light-margin,
+.light-foot span {
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.light-plate figcaption {
+  margin-top: 0.8rem;
+  text-align: center;
+}
+.light-date {
+  margin-top: clamp(1.3rem, 4vw, 2rem);
+  text-align: end;
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--ink-soft);
+}
+.light-for,
+.light-on {
+  font-style: italic;
+  font-size: clamp(1.45rem, 1.2rem + 1vw, 1.85rem);
+  line-height: 1.25;
+}
+.light-for {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.light-text {
+  display: block;
+  width: 100%;
+  margin-top: 0.9rem;
+  font-size: var(--size);
+  line-height: var(--lead);
+  font-weight: 450;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+p.light-text {
+  white-space: normal;
+}
+.light-para {
+  display: block;
+  white-space: pre-wrap;
+}
+.light-para + .light-para {
+  margin-top: 0.7em;
+}
+.light-from {
+  margin-top: 1.8rem;
+  text-align: end;
+}
+.light-name {
+  display: block;
+  margin-top: 0.1rem;
+  font-style: italic;
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 1.95rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.light-foot {
   display: grid;
-  gap: 0.3rem;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  margin-top: clamp(1.8rem, 5vw, 2.6rem);
+  color: var(--ink-soft);
 }
-.light-field label {
+.light-foot::before,
+.light-foot::after {
+  content: "";
+  grid-row: 1;
+  height: 1px;
+  background: var(--hair);
+}
+.light-foot::after {
+  grid-column: 3;
+}
+.light-foot svg {
+  grid-column: 2;
+  grid-row: 1;
+}
+.light-foot span {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 0.62rem;
+  letter-spacing: 0.28em;
+}
+.light-star {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+/* writing, on the letter itself */
+.light-send {
+  align-content: start;
+  justify-items: center;
+  padding-inline: clamp(0.75rem, 4vw, 3rem);
+}
+.light-desk {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  width: min(100%, 62rem);
+  padding-block: clamp(0.5rem, 4vh, 2.5rem) 2rem;
+}
+.light-head {
+  max-width: 34rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.light-head > * + * {
+  margin-top: 0.8rem;
+}
+.light-desk-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .light-desk-grid {
+    grid-template-columns: minmax(0, 35rem) minmax(0, 21rem);
+    justify-content: center;
+    gap: 2.5rem;
+  }
+  .light-help {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+@media (max-width: 63.99rem) {
+  .light-help {
+    order: -1;
+  }
+}
+.light-writing .light-margin {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+.light-body .light-margin {
+  margin-bottom: 0.55rem;
+}
+.light-body .light-problems,
+.light-gap {
+  margin-top: 0.6rem;
+}
+.light-margin span {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.light-line {
+  margin-top: 0.4rem;
+}
+.light-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35em;
+}
+.light-on input {
+  min-width: 5ch;
+  max-width: 100%;
+  padding: 0 0.1em;
+  border: 0;
+  border-bottom: 1px dashed rgb(43 33 29 / 0.4);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.light-on input {
+  field-sizing: content;
+}
+.light-on input:focus-visible,
+.light-on input:focus {
+  outline: none;
+  box-shadow: none;
+  border-bottom: 2px solid var(--ink);
+}
+.light-writing ::placeholder {
+  color: rgb(43 33 29 / 0.42);
+  opacity: 1;
+}
+.light-sign {
+  margin-top: 1.6rem;
+  text-align: end;
+}
+.light-sign .light-on {
+  justify-content: flex-end;
+}
+.light-sign .light-on > span:first-child {
+  font-style: normal;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.light-body {
+  margin-top: 1.2rem;
+}
+.light-writing textarea.light-text {
+  min-height: calc(var(--lead) * 4em);
+  margin-top: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  resize: none;
+  overflow: hidden;
+}
+.light-writing textarea.light-text:focus-visible {
+  box-shadow: none;
+  outline: 1px dashed rgb(43 33 29 / 0.45);
+  outline-offset: 0.3rem;
+}
+.light-writing [aria-invalid="true"] {
+  border-bottom-color: #a8321f;
+}
+.light-writing .light-count {
+  text-align: end;
+  color: var(--ink-soft);
+}
+.light-writing .light-count[data-mark="over"],
+.light-writing .light-problems p,
+.light-gap {
+  color: #9b2d1c;
   font-weight: 600;
+  font-size: 1rem;
 }
-.light-field label span {
-  font-weight: 400;
-  opacity: 0.85;
+.light-go {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
 }
-.light-field input,
-.light-field textarea,
+
+/* the private link, and the report box */
 .light-report textarea,
 .light-linkbox {
   width: 100%;
@@ -594,58 +881,127 @@ span.light-quiet {
   font: inherit;
   font-size: max(1rem, 16px);
 }
-.light-field textarea {
-  min-height: 11rem;
-  resize: vertical;
-  font-size: 1.15rem;
-  line-height: 1.55;
-  background:
-    repeating-linear-gradient(
-        transparent 0 calc(1.55em - 1px),
-        rgb(43 33 29 / 0.08) calc(1.55em - 1px) 1.55em
-      )
-      0 0.65rem / 100% 1.55em,
-    var(--paper);
+label.light-note {
+  display: block;
 }
-.light-field [aria-invalid="true"] {
-  border-color: #ffb4a8;
+.light-ready > h1,
+.light-ready > .light-lede {
+  text-align: center;
 }
-.light-count {
-  justify-self: end;
-  font-size: 0.95rem;
-  min-height: 1.2em;
+/* the sealed envelope, as the sender last sees it */
+.light-envelope.light-sealed {
+  width: min(70vw, 15rem);
+  margin: 0.5rem auto 1.75rem;
+  pointer-events: none;
 }
-.light-count[data-mark="over"] {
-  color: #ffc4b8;
+.light-sealed .env-to {
+  font-size: 1rem;
+}
+
+/* help me find the words */
+.light-help details {
+  padding: 0.9rem 1.15rem 1.1rem;
+  border: 1px solid rgb(255 250 240 / 0.16);
+  border-radius: 6px;
+  background: rgb(24 22 50 / 0.84);
+}
+.light-help summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.12rem;
+  list-style: none;
+}
+.light-help summary::-webkit-details-marker {
+  display: none;
+}
+.light-help summary::after {
+  content: "+";
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+}
+.light-help details[open] summary::after {
+  content: "\2013";
+}
+.light-help-lede {
+  margin-top: 0.3rem;
+  color: rgb(255 250 240 / 0.86);
+}
+.light-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+.light-themes button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.85rem;
+  border: 1px solid rgb(255 250 240 / 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.98rem;
+}
+.light-themes button[aria-pressed="true"] {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--ink);
   font-weight: 700;
 }
-.light-problems p {
-  color: #ffd2c8;
+.light-help h3 {
+  margin-top: 1.2rem;
+  font-size: 0.74rem;
   font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(255 250 240 / 0.82);
 }
-.light-openings summary {
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-  padding-block: 0.4rem;
-}
-.light-openings ul {
+.light-starts {
   display: grid;
-  gap: 0.25rem;
-  margin-top: 0.4rem;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
 }
-.light-openings li button {
+.light-starts button {
   width: 100%;
-  padding: 0.55rem 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 0;
   border-radius: 4px;
   background: rgb(255 250 240 / 0.08);
   color: var(--cream);
-  text-align: left;
   font: inherit;
-  font-size: 1rem;
+  font-style: italic;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  text-align: start;
 }
-.light-openings li button:hover {
+.light-starts button:hover {
   background: rgb(255 250 240 / 0.16);
+}
+.light-notes {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+.light-notes li {
+  padding: 0.85rem 1rem 0.4rem;
+  border-radius: 3px;
+}
+.light-notes p {
+  font-size: 1.02rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.light-notes .light-quiet {
+  font-weight: 700;
+}
+.light-help .light-note,
+.light-help .light-fine {
+  margin-top: 0.8rem;
 }
 
 /* looking */
@@ -653,18 +1009,30 @@ span.light-quiet {
   display: grid;
   gap: 1.5rem;
   width: 100%;
-  max-width: 76rem;
+  max-width: 64rem;
   justify-self: center;
+  padding-block: 1rem 2rem;
 }
 @media (min-width: 64rem) {
   .light-look {
-    grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
+    grid-template-columns: minmax(0, 35rem) minmax(20rem, 22rem);
+    justify-content: center;
+    gap: 2.5rem;
     align-items: start;
+  }
+  .light-choose {
+    position: sticky;
+    top: 1.5rem;
   }
 }
 .light-step {
-  font-size: 1.3rem !important;
-  margin-bottom: 0.8rem !important;
+  font-size: 1.4rem !important;
+  margin-bottom: 0.2rem !important;
+  text-align: center;
+}
+.light-under {
+  margin-bottom: 1.2rem;
+  text-align: center;
 }
 .light-choose fieldset {
   display: grid;
@@ -676,11 +1044,11 @@ span.light-quiet {
 }
 .light-style {
   display: grid;
-  grid-template-columns: auto 6rem 1fr;
+  grid-template-columns: auto 5rem 1fr;
   gap: 0.75rem;
   align-items: center;
   padding: 0.5rem 0.75rem;
-  border: 2px solid rgb(255 250 240 / 0.25);
+  border: 1px solid rgb(255 250 240 / 0.25);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -694,7 +1062,10 @@ span.light-quiet {
   accent-color: var(--cream);
 }
 .light-style img {
-  border-radius: 3px;
+  display: block;
+  width: 5rem;
+  height: auto;
+  border-radius: 2px;
 }
 .light-style small {
   display: block;
@@ -704,52 +1075,6 @@ span.light-quiet {
 .light-privacy {
   padding-top: 1rem;
   border-top: 1px solid rgb(255 250 240 / 0.25);
-}
-
-/* the letter */
-.light-letter {
-  width: min(100%, 38rem);
-  margin-inline: auto;
-}
-.light-band img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 4px 4px 0 0;
-}
-.light-sheet {
-  position: relative;
-  margin: -1.25rem 0.6rem 0;
-  padding: clamp(1.5rem, 5vw, 2.75rem) clamp(1.25rem, 5vw, 2.75rem) clamp(1.75rem, 5vw, 3rem);
-  border-radius: 2px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 0.35);
-}
-.light-letter[data-style="joyful"] .light-sheet {
-  background: #f9ecd9;
-}
-.light-letter[data-style="tender"] .light-sheet {
-  background: #eeeae2;
-}
-.light-for,
-.light-from {
-  font-style: italic;
-  font-size: 1.15rem;
-}
-.light-text {
-  margin-block: 0.9rem 1.1rem;
-  font-size: clamp(1.25rem, 1.05rem + 1vw, 1.6rem);
-  line-height: 1.55;
-  font-weight: 500;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-@media (min-width: 40rem) {
-  .light-from {
-    text-align: end;
-  }
 }
 
 /* receiving */
@@ -783,8 +1108,17 @@ span.light-quiet {
 .env-paper {
   inset: 7% 6% 8%;
   z-index: 1;
-  background: var(--paper);
+  overflow: hidden;
+  padding: 5% 7% 0;
   box-shadow: 0 0 0 1px rgb(43 33 29 / 0.25);
+}
+/* the letter's own painting, glimpsed as the paper comes out */
+.env-paper img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgb(43 33 29 / 0.3);
 }
 .env-front {
   inset: 0;
@@ -858,7 +1192,7 @@ span.light-quiet {
 }
 .light-envelope[data-state="opening"] .env-paper,
 .light-envelope[data-state="open"] .env-paper {
-  animation: light-paper 1s 0.5s ease-in-out both;
+  animation: light-paper 0.8s 0.4s cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 .light-envelope[data-state="opening"] .env-seal,
 .light-envelope[data-state="open"] .env-seal {
@@ -866,7 +1200,7 @@ span.light-quiet {
   transition: opacity 0.25s;
 }
 .light-envelope[data-state="opening"] {
-  animation: light-leave 1.1s 1.3s ease-in both;
+  animation: light-leave 0.45s 1.2s ease-in both;
 }
 @keyframes light-flap {
   0% {
@@ -892,7 +1226,7 @@ span.light-quiet {
 @keyframes light-leave {
   to {
     opacity: 0;
-    transform: translateY(-3%) scale(1.05);
+    transform: translateY(5%) scale(0.97);
   }
 }
 @keyframes light-breathe {
@@ -913,8 +1247,22 @@ span.light-quiet {
 }
 .light-read {
   width: 100%;
-  padding-block: clamp(1.5rem, 8svh, 5rem) 3rem;
-  animation: light-rise 0.7s ease-out both;
+  padding-block: clamp(1rem, 6svh, 4rem) 3rem;
+}
+/* The letter is lifted out towards the reader and settles where it can be read. Its words are there from the
+   first frame: nothing waits to be revealed. */
+.light-held {
+  animation: light-held 1.1s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  transform-origin: 50% 0;
+}
+@keyframes light-held {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.86) rotate(-0.6deg);
+  }
+  35% {
+    opacity: 1;
+  }
 }
 .light-read:focus {
   outline: none;
@@ -923,8 +1271,15 @@ span.light-quiet {
   display: grid;
   justify-items: center;
   gap: 1rem;
-  margin-top: min(32svh, 14rem);
+  margin-top: min(16svh, 7rem);
   text-align: center;
+  animation: light-in 0.8s 1.4s ease-out both;
+}
+.light-after-star {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--lamp);
+  margin-bottom: 0.5rem;
 }
 .light-after .light-small {
   display: flex;
@@ -1014,6 +1369,8 @@ span.light-quiet {
   .light-backdrop img,
   .light-panel,
   .light-read,
+  .light-held,
+  .light-after,
   .env-seal::before,
   .light-envelope[data-state] .env-flap,
   .light-envelope[data-state] .env-paper {
