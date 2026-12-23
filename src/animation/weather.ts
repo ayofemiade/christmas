@@ -66,11 +66,15 @@ export function createWeather(canvas: HTMLCanvasElement) {
       seen: 1,
     };
   });
+  /** Brightness in this many steps: too fine to see on a moving flake. */
+  const SHADES = 32;
+  const shades: number[][] = Array.from({ length: SHADES }, () => []);
   let w = 0;
   let h = 0;
   let clock = 0;
   const fit = new ResizeObserver(() => {
-    const sharp = Math.min(devicePixelRatio, 1.5);
+    // Snow is soft: never more than about a full-HD canvas of it, however large the screen.
+    const sharp = Math.min(devicePixelRatio, 1.5, 1920 / Math.max(1, canvas.clientWidth));
     w = canvas.width = Math.round(canvas.clientWidth * sharp);
     h = canvas.height = Math.round(canvas.clientHeight * sharp);
   });
@@ -93,6 +97,8 @@ export function createWeather(canvas: HTMLCanvasElement) {
     const unit = Math.max(h, w * 0.5) / 1080;
     const count = (w > h ? flakes.length : 170) * amount;
     ink!.fillStyle = "#fffaf0";
+    // Flakes of about the same brightness are filled together: a few fills a frame instead of one for every flake.
+    for (const path of shades) path.length = 0;
     flakes.forEach((f, i) => {
       // Every flake keeps falling, seen or not, so it is one snowfall through the whole story.
       f.y += (f.speed * dt) / 1080;
@@ -120,9 +126,20 @@ export function createWeather(canvas: HTMLCanvasElement) {
         light *= Math.min(1, Math.max(0, far * 2 - 1.2));
       }
       if (light < 0.02) return;
-      ink!.globalAlpha = light;
+      shades[Math.min(SHADES - 1, Math.round(light * SHADES))].push(
+        x,
+        y,
+        Math.max(0.6, f.size * unit),
+      );
+    });
+    shades.forEach((path, n) => {
+      if (!path.length) return;
+      ink!.globalAlpha = n / SHADES;
       ink!.beginPath();
-      ink!.arc(x, y, Math.max(0.6, f.size * unit), 0, 6.29);
+      for (let k = 0; k < path.length; k += 3) {
+        ink!.moveTo(path[k] + path[k + 2], path[k + 1]);
+        ink!.arc(path[k], path[k + 1], path[k + 2], 0, 6.29);
+      }
       ink!.fill();
     });
     // the closest flakes, only in a full snowfall and on a wide screen: on a slow phone they cost too much

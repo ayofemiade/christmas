@@ -66,6 +66,11 @@ button:not(:disabled) {
 .journey-stage[data-ready] canvas:nth-of-type(1) {
   opacity: 1;
 }
+/* Once the canvas has come in over it, the first picture is not drawn any more: it would still hold memory. */
+.journey-stage[data-ready] picture {
+  visibility: hidden;
+  transition: visibility 0s 0.8s;
+}
 .journey section {
   position: absolute;
   left: 0;
@@ -114,6 +119,9 @@ button:not(:disabled) {
   background: var(--cream);
   transform-origin: top;
   animation: draw-on 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.journey-title[data-gone] .journey-invite::after {
+  animation: none;
 }
 @keyframes draw-on {
   0% {

@@ -12,7 +12,7 @@ import {
   type Rest,
   type Shape,
 } from "./journey";
-import { createPictures, pictureFormat, type Wanted } from "./pictures";
+import { createPictures, pictureFormat, type Cells, type Wanted } from "./pictures";
 import { createWeather, type Depth, type Puff } from "./weather";
 
 type Sheet = { file: string; box: number[]; size: number[]; cols: number };
@@ -73,7 +73,26 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
   let map: Map_ | undefined;
   let format: "avif" | "webp" = "avif";
   let dirty = true;
-  const pictures = createPictures(() => (dirty = true));
+  /** Every sheet of drawings, by its address: how to cut it. */
+  let sheets: Map<string, Cells> | undefined;
+  const pictures = createPictures(
+    () => (dirty = true),
+    (address) => {
+      if (!map) return;
+      if (!sheets) {
+        sheets = new Map();
+        for (const run of Object.values(map.runs))
+          for (const { at, sheets: list } of run.parts)
+            for (const { file, size, cols } of list)
+              sheets.set(url(file), { w: size[0], h: size[1], cols, n: at.length });
+        // a blink is eyes open and eyes closed
+        for (const list of Object.values(map.blinks))
+          for (const { file, size, cols } of list)
+            sheets.set(url(file), { w: size[0], h: size[1], cols, n: 2 });
+      }
+      return sheets.get(address);
+    },
+  );
   const url = (file: string) =>
     `/pictures/${VERSION}/${shape}/${file}.${file.startsWith("d/") ? "webp" : format}`;
   const image = (file: string) => pictures.get(url(file));
@@ -190,6 +209,24 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
   /** 0 to 1: how much the lights breathe here. It comes and goes softly. */
   let breathing = 0;
   let glowing = 0;
+  /** The lights changed and nothing else did. */
+  let glow = false;
+  /** Where the tree's lights are on the canvas just now, with a little to spare. */
+  function lights(i: number, p: number): View | undefined {
+    const step = STEPS[i];
+    const dim = step.kind === "rest" && map?.glow?.[firstOf(step)];
+    if (!dim || step.kind !== "rest") return;
+    const v = zoomed(frame(), calm ? 1 : 1 + step.creep * p);
+    const [x, y, w, h] = dim;
+    const left = Math.floor(v.x + x * v.w) - 2;
+    const top = Math.floor(v.y + y * v.h) - 2;
+    return {
+      x: left,
+      y: top,
+      w: Math.ceil(v.x + (x + w) * v.w) + 2 - left,
+      h: Math.ceil(v.y + (y + h) * v.h) + 2 - top,
+    };
+  }
   // ---------- drawing ----------
   /** The whole picture, filling the stage. On a phone its width is the screen's width. */
   function frame(): View {
@@ -209,6 +246,9 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
     w: v.w * k,
     h: v.h * k,
   });
+  /** Whether a picture laid here hides the whole canvas. */
+  const covers = (r: View) =>
+    r.x <= 0 && r.y <= 0 && r.x + r.w >= picture.width && r.y + r.h >= picture.height;
   /** False when something on the picture was missing and stood in for. */
   let whole = true;
   function lay(file: string, v: View, alpha = 1) {
@@ -228,6 +268,15 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
     return ok;
   }
   function patch({ file, box, size, cols }: Sheet, i: number, v: View) {
+    const cell = pictures.cell(url(file), i);
+    if (cell)
+      return ink.drawImage(
+        cell,
+        v.x + box[0] * v.w,
+        v.y + box[1] * v.h,
+        box[2] * v.w,
+        box[3] * v.h,
+      );
     const img = image(file);
     if (!img) return;
     const [w, h] = size;
@@ -259,28 +308,35 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       whole = false;
     const one = !low || (high && f - low.i > high.i - f) ? high! : low;
     if (!one) return false;
-    const lay = ({ img, i }: typeof one, strength: number) => {
-      ink.globalAlpha = strength;
-      if (!cameras) ink.drawImage(img, v.x, v.y, v.w, v.h);
-      else {
-        const { scale, x, y } = align(cameras[i], cameraAt(cameras, f), shape);
-        const k = Math.min(1.6, Math.max(0.6, scale));
-        ink.drawImage(img, v.x + x * v.w, v.y + y * v.h, v.w * k, v.h * k);
-      }
+    /** Where a drawing goes once it is moved to where the camera is. */
+    const spot = ({ i }: typeof one): View => {
+      if (!cameras) return v;
+      const { scale, x, y } = align(cameras[i], cameraAt(cameras, f), shape);
+      const k = Math.min(1.6, Math.max(0.6, scale));
+      return { x: v.x + x * v.w, y: v.y + y * v.h, w: v.w * k, h: v.h * k };
+    };
+    const lay = (it: typeof one, strength: number, at = spot(it)) => {
+      if (strength <= 0.002) return;
+      ink.globalAlpha = Math.min(1, strength);
+      ink.drawImage(it.img, at.x, at.y, at.w, at.h);
       ink.globalAlpha = 1;
     };
-    // A moved drawing can leave a thin edge free. First the same drawing unmoved, then both moved ones.
-    if (alpha === 1) ink.drawImage(one.img, v.x, v.y, v.w, v.h);
-    lay(one, alpha);
     // Drawings far apart are not blended: that would show a person twice.
-    if (!low || !high || high.i - low.i !== 1) return true;
-    const t = (f - low.i) / (high.i - low.i);
+    const pair = !!low && !!high && high.i - low.i === 1;
+    const t = pair ? (f - low!.i) / (high!.i - low!.i) : 0;
     const turn = cameras ? soft((t - 0.4) / 0.2) : t;
-    if (!cameras) lay(high, alpha * turn);
-    else {
-      if (alpha === 1) lay(high, 1);
-      lay(alpha === 1 ? low : high, alpha * (alpha === 1 ? 1 - turn : turn));
+    // The drawings have no clear parts, so whatever a whole drawing covers need not be drawn first.
+    const top = pair && cameras && alpha === 1 ? high! : one;
+    const topAt = spot(top);
+    // A moved drawing can leave a thin edge free. First the same drawing unmoved, then both moved ones.
+    if (alpha === 1 && !covers(topAt)) {
+      ink.drawImage(one.img, v.x, v.y, v.w, v.h);
+      if (top !== one) lay(one, 1);
     }
+    lay(top, alpha, topAt);
+    if (!pair) return true;
+    if (!cameras) lay(high!, alpha * turn);
+    else lay(alpha === 1 ? low! : high!, alpha * (alpha === 1 ? 1 - turn : turn));
     return true;
   }
   const cameraAt = (cameras: Camera[], f: number) => {
@@ -557,7 +613,11 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
   function say() {
     // The title leaves with the first turn of the wheel, before the roofs do.
     const name = Math.round((1 - soft((s - 0.08) / 0.5)) * 100) / 100;
-    if (name !== called) title.style.opacity = `${(called = name)}`;
+    if (name !== called) {
+      title.style.opacity = `${(called = name)}`;
+      // Gone means gone: its little moving line would otherwise go on being drawn, unseen, on every frame.
+      title.toggleAttribute("data-gone", !name);
+    }
     WORDS.forEach((line, n) => {
       const v = Math.round(presence(line, s) * 100) / 100;
       if (v === shown[n]) return;
@@ -635,7 +695,7 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
       breathing = Math.max(0, Math.min(1, breathing + (on ? dt / 1.5 : -dt / 0.6)));
       if (breathing > 0) glowing += dt;
       else glowing = 0;
-      if (breathing > 0 || was > 0) dirty = true;
+      if (breathing > 0 || was > 0) glow = true;
     }
     // The eye follows the mouse only where a picture has layers, and only while nothing else moves.
     if (looks) {
@@ -658,10 +718,19 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
         if (look[a] !== was) dirty = true;
       }
     }
-    if (dirty && map) {
-      dirty = false;
+    if ((dirty || glow) && map) {
+      // When only the tree's lights changed, only where they are is painted again.
+      const only = !dirty && lights(i, p);
+      dirty = glow = false;
       whole = true;
+      if (only) {
+        ink.save();
+        ink.beginPath();
+        ink.rect(only.x, only.y, only.w, only.h);
+        ink.clip();
+      }
       if (paint(i, p) && !stage.dataset.ready) stage.dataset.ready = "true";
+      if (only) ink.restore();
     }
     say();
     // For tests: the picture is complete and nothing is on its way to another one.
@@ -716,22 +785,32 @@ export function createPainter({ root, picture, air, words, calm, reached }: Part
     // If frames come too slowly, the least important things go first.
     if (gap < 0.25 && (spent += gap) && ++frames >= 90) {
       if (spent / frames > 0.026 && slow < 2) slow++;
+      if (slow && !lighter && picture.width > (shape === "wide" ? 1920 : 828)) {
+        lighter = true;
+        size();
+      }
       spent = frames = 0;
     }
   }
 
-  const fit = new ResizeObserver(() => {
+  /** On a screen wider than the pictures, a computer that cannot keep up gets the canvas stretched by the browser. */
+  let lighter = false;
+  function size() {
     const sharp = Math.min(
       devicePixelRatio || 1,
-      (shape === "wide" ? 1920 : 900) / Math.max(1, stage.clientWidth),
+      // No finer than the pictures themselves: a phone picture is 828 across.
+      (shape === "wide" ? 1920 : 828) / Math.max(1, stage.clientWidth),
     );
-    picture.width = Math.round(stage.clientWidth * Math.max(1, sharp));
-    picture.height = Math.round(stage.clientHeight * Math.max(1, sharp));
+    // Stretched by the canvas the lines stay crisper than stretched by the browser, so that is what happens first.
+    const k = lighter ? sharp : Math.max(1, sharp);
+    picture.width = Math.round(stage.clientWidth * k);
+    picture.height = Math.round(stage.clientHeight * k);
     ink.fillStyle = "#1c1a38";
     ink.fillRect(0, 0, picture.width, picture.height);
     ink.imageSmoothingQuality = "high";
     dirty = true;
-  });
+  }
+  const fit = new ResizeObserver(size);
   fit.observe(stage);
   handle = requestAnimationFrame(tick);
   (async () => {
